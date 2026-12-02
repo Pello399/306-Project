@@ -39,7 +39,7 @@ int spi_receive(int address) {
 	return good_data;
 }
 
-int main(void) {
+int main1(void) {
 	int XL, XH, YL, YH, ZL, ZH;
 	short X, Y, Z;
 
