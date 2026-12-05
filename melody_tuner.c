@@ -1,6 +1,9 @@
 #include "melody_tuner.h"
 #include "LPC17xx.h"
 
+#include <stdio.h>
+
+
 volatile int note_schedule_idx = -1;
 Note note_schedule[MAX_MELODY_SIZE];
 

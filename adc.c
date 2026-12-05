@@ -3,6 +3,7 @@
 #include <stdio.h>
 
 
+volatile int x_adc, y_adc;
 void TIMER0_IRQHandler(void) {
 	LPC_TIM0 -> IR = 1; // Reset IR flag
 

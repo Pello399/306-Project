@@ -1,4 +1,6 @@
 #include "uart0_serial.h"
+#include "LPC17xx.h"
+
 
 void uart_config() {
 //	LPC_SC -> PCONP
