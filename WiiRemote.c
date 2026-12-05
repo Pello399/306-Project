@@ -1,5 +1,8 @@
 #include "LPC17xx.h"
 #include "melody_tuner.h"
+#include "uart0_serial.h"
+#include <stdio.h>
+
 
 
 //int main() {
@@ -15,5 +18,10 @@
 //	play_tune(melody, 5);
 //	while (1){}
 //}
+
+
+int main() {
+	melody_tuner_main();
+}
 
 
