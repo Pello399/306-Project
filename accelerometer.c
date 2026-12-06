@@ -1,34 +1,18 @@
-// COE 306 - Introduction to Embedded Systems (Term 261)
-// Course Project - Controller (accelerometer over SPI, polling)
-// Ahmed Shabana - s202432520
-// Omar Almutairi - 202350730
-
 #include "LPC17xx.h"
 #include <stdio.h>
+#include "accelerometer.h"
 
 
-enum AccelerometerState {
-	NOT_READY,
-	WAIT_AFTER_SENDING_ADDRESS_FOR_READY,
-	WAIT_AFTER_SENDING_8_FOR_READY,
-	SEND_ADDRESS_FOR_RECIEVE_XYZ,
-	WAIT_AFTER_SENDING_ADDRESS_FOR_RECIEVE_XYZ,
-	WAIT_AFTER_FOR_RECIEVE_XYZ,
-	XL,
-	XH,
-	YL,
-	YH,
-	ZL,
-	ZH
-};
-
-enum AccelerometerState accelerometer_state= NOT_READY;
-enum AccelerometerState accelerometer_recieve_variable= XL;
+enum AccelerometerState accelerometer_state = NOT_READY;
+enum AccelerometerState accelerometer_recieve_variable = XL;
 
 signed int x, y, z;
+int accel_done = 1; // 1 when x, y, z are fully updated (idle until next sample)
 
-void accelerometer_handler() {
-	printf("%d\n", LPC_SSP0 -> SR & (1<<4));
+
+void accelerometer_handler(void) {
+	// Advances the ADXL345 SPI state machine one step
+	// printf("%d\n", LPC_SSP0 -> SR & (1<<4));
 	int not_busy = !(LPC_SSP0 -> SR & (1<<4));
 
 	static int xl, yl, zl;
@@ -108,7 +92,7 @@ void accelerometer_handler() {
 						accelerometer_recieve_variable = XH; // Next variable
 						break;}
 					case XH: {
-						x = (((signed int) (good_data << 30)) >> 22) | xl; //xX is the concatenation of xl and xh
+						x = (((signed int) (good_data << 30)) >> 22) | xl; // x is the concatenation of xl and xh
 						accelerometer_recieve_variable = YL; // Next variable
 						break;}
 					case YL: {
@@ -126,6 +110,7 @@ void accelerometer_handler() {
 					case ZH: {
 						z = (((signed int) (good_data << 30)) >> 22) | zl; // z is the concatenation of zl and zh
 						accelerometer_recieve_variable = XL; // Next variable
+						accel_done = 1; // x, y, z are all updated
 						break;}
 					default: accelerometer_recieve_variable = XL;
 				}
@@ -134,13 +119,20 @@ void accelerometer_handler() {
 			}
 			break;}
 
-		default:accelerometer_state=NOT_READY;
+		default: accelerometer_state = NOT_READY;
 	}
 }
 
 
-int accel_main(void) {
-	// SETUP
+void TIMER2_IRQHandler(void) {
+	// Sampling timer handler: signals main to start a new x, y, z read
+	if (LPC_TIM2 -> IR & 1) {
+		LPC_TIM2 -> IR = 1; // Reset IR flag
+		accelerometer_handler();
+	}
+}
+
+void accel_config() {
 	LPC_PINCON -> PINSEL0 |= (2u<<30); // P0.15 is to become SCK0
 	LPC_PINCON -> PINSEL1 |= (2<<2) | (2<<4); // P0.17 is to become MISO0 and P0.18 is to become MOSI0
 
@@ -151,12 +143,27 @@ int accel_main(void) {
 	// LPC_SSP0 -> CPSR = 26; // Clock prescaler (must be set): 25MHz / 26 = about 1MHz
 	LPC_SSP0 -> CR1 |= (1<<1); // Enable SSP0 (master)
 
+	// Timer2 setup: sampling timer every 15ms
+	LPC_SC -> PCONP |= (1<<22); // Power on timer 2
+	LPC_TIM2 -> TCR = 2; // Manual reset timer
+	LPC_TIM2 -> IR = 1; // Reset IR flag
+	LPC_TIM2 -> MR0 = 3 * 25000; // Assuming 25MHz, 15ms sample period
+	LPC_TIM2 -> MCR = 1 | (1<<1); // Interrupt and reset on match
+	LPC_TIM2 -> TCR = 1; // Start timer
+	NVIC_EnableIRQ(TIMER2_IRQn);
+}
+
+
+int accel_main(void) {
+	// SETUP
+	accel_config();
+
 	// SEND
 	while (1) {
-		printf("Current State: %d Variable:%d\n", accelerometer_state, accelerometer_recieve_variable);
-		printf("Current x y z : %d %d %d\n", x, y, z);
-		accelerometer_handler();
-//		for (int i=0; i<5000000;i++);
+		if (accel_done) {
+			printf("Current x y z : %d %d %d\n", x, y, z);
+			accel_done = 0;
+		}
 	}
-	return 0 ;
+	return 0;
 }

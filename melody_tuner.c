@@ -1,8 +1,6 @@
 #include "melody_tuner.h"
 #include "LPC17xx.h"
-
 #include <stdio.h>
-
 
 volatile int note_schedule_idx = -1;
 Note note_schedule[MAX_MELODY_SIZE];
@@ -25,7 +23,8 @@ void TIMER1_IRQHandler(void) {
 void play_note(Note note) {
 	// Plays one note on PWM1.6 (P2.5) and starts Timer1 for its duration
 	if (note.frequency <= 0 || note.duty_cycle <= 0) {
-		LPC_PWM1 -> TCR = 0; // Rest: mute buzzer
+		LPC_PWM1 -> PCR &= ~(1<<14); // Mute: disable PWM1.6 output
+		LPC_PWM1 -> TCR = 0; // Stop PWM
 	} else {
 		LPC_PINCON -> PINSEL4 = (LPC_PINCON -> PINSEL4 & ~(3<<10)) | (1<<10); // P2.5 = PWM1.6
 		LPC_PWM1 -> PCR |= (1<<14); // Enable PWM channel 1.6 output
@@ -69,12 +68,25 @@ void play_tune(Note tune[], int length) {
 void stop_tune(void) {
 	// Stops playback and silences the buzzer
 	note_schedule_idx = -1;
+	LPC_PWM1 -> PCR &= ~(1<<14); // Mute: disable PWM1.6 output
 	LPC_PWM1 -> TCR = 0; // Stop PWM
 	LPC_TIM1 -> TCR = 0; // Stop Timer1
 }
 
 int melody_tuner_main(void) {
 	// Tests playing notes, a silent rest, and clean stop on PWM1.6 (p21)
+
+	//	// Create a melody
+	Note melody[5] = {
+			{.frequency=2093, .duration=TICKS_PER_MS*1000, .duty_cycle=0.5},
+			{.frequency=164, .duration=TICKS_PER_MS*2000, .duty_cycle=0.5},
+			{.frequency=2093, .duration=TICKS_PER_MS*1000, .duty_cycle=0.5},
+			{.frequency=164, .duration=TICKS_PER_MS*2000, .duty_cycle=0.5},
+			{.frequency=2093, .duration=TICKS_PER_MS*1000, .duty_cycle=0.5},
+			{.frequency=164, .duration=TICKS_PER_MS*2000, .duty_cycle=0.5},};
+
+	play_tune(melody, 5);
+
 	Note test_tune[5] = {
 		{250 * TICKS_PER_MS, 523, 0.5},  // C5
 		{250 * TICKS_PER_MS, 659, 0.5},  // E5
