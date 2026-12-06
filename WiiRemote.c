@@ -131,7 +131,7 @@ int melody_test(void) {
 }
 
 int main() {
-	melody_test();
+//	melody_test();
 	// SETUP
 	uart_config();
 	accel_config();
@@ -140,8 +140,9 @@ int main() {
 	while (1) {
 		if (accel_done) {
 			char buf[64];
-			sprintf(buf, "Current x y z : %d %d %d\n", x, y, z);
+			sprintf(buf, "%d %d %d\n", x, y, z);
 			print_serial(buf);
+			accel_done = 0;
 		}
 	}
 	return 0;
