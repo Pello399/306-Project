@@ -61,7 +61,7 @@ if __name__ == '__main__':
     while True:
         # Read a line
         reading = str(lpc_port.readline()).strip("b'\\n")
-        print(reading)
+        # print(reading)
 
         # Parse each part of reading
         for part in reading.split(','):
@@ -93,6 +93,7 @@ if __name__ == '__main__':
                 else:
                     print("Unknown command")
             except Exception as e:
+                print(reading)
                 print(e)
 
         # Update gamepad

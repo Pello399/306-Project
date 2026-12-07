@@ -147,28 +147,35 @@ int main() {
 	// SEND
 	while (1) {
 		char buf[64];
+		int offset = 0;
 
 		// ADC TODO flag
-		sprintf(buf, "D%d %d", x_adc, y_adc);
-		button_pressed = 0; // Clear handled flag
-					char bits[9];
-					for (int i = 8; i >= 0; i--) {
-						bits[i] = ((button_state >> i) & 1) ? '1': '0';
-					}
-					sprintf(buf, "%s,B%s", buf, bits);
+		offset = sprintf(buf, "D%d %d\n", x_adc, y_adc);
+		print_serial(buf);
+
 		// Buttons
+		char bits[9];
+		for (int i = 8; i >= 0; i--) {
+			bits[i] = ((button_state >> i) & 1) ? '1': '0';
+		}
+//		offset += sprintf(buf + offset, ",B%s", bits);
+		sprintf(buf, "B%s\n", bits);
+		print_serial(buf);
 		if (button_pressed) {
+			button_pressed = 0; // Clear handled flag
 
 		}
 		if (imu_done) {
-			sprintf(buf, "%s,A%d %d %d,G%d %d %d", buf, ax, ay, az, gx, gy, gz);
+			sprintf(buf, "A%d %d %d,G%d %d %d\n", ax, ay, az, gx, gy, gz);
+			print_serial(buf);
+//			printf(buf);
+//			offset += sprintf(buf + offset, ",A%d %d %d,G%d %d %d", ax, ay, az, gx, gy, gz);
 			imu_done = 0;
 		}
 
 		// Send data
-		sprintf(buf, "%s\n", buf);
-		print_serial(buf);
-//		printf(buf);
+//		offset += sprintf(buf + offset, "\n");
+//		print_serial(buf);
 	}
 	return 0;
 }

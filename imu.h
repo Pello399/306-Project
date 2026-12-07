@@ -6,6 +6,8 @@
 #ifndef IMU_INCLUDED
 #define IMU_INCLUDED
 
+#define IMU_SAMPLES_BUFFER_SIZE 10
+
 enum ImuState {
 	IMU_NOT_READY,
 	IMU_WAKE_ADDR,
