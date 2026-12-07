@@ -1,7 +1,10 @@
 #include "LPC17xx.h"
+#include "buttons.h"
 #include "melody_tuner.h"
 #include "uart0_serial.h"
 #include "accelerometer.h"
+#include "adc.h"
+#include "imu.h"
 #include <stdio.h>
 
 Note pause[1] = {
@@ -131,19 +134,41 @@ int melody_test(void) {
 }
 
 int main() {
+//	imu_main();
+//	buttons_main();
+//	adc_main();
 //	melody_test();
 	// SETUP
 	uart_config();
-	accel_config();
+	adc_config();
+	imu_config();
+	buttons_config();
 
 	// SEND
 	while (1) {
-		if (accel_done) {
-			char buf[64];
-			sprintf(buf, "%d %d %d\n", x, y, z);
-			print_serial(buf);
-			accel_done = 0;
+		char buf[64];
+
+		// ADC TODO flag
+		sprintf(buf, "D%d %d", x_adc, y_adc);
+		button_pressed = 0; // Clear handled flag
+					char bits[9];
+					for (int i = 8; i >= 0; i--) {
+						bits[i] = ((button_state >> i) & 1) ? '1': '0';
+					}
+					sprintf(buf, "%s,B%s", buf, bits);
+		// Buttons
+		if (button_pressed) {
+
 		}
+		if (imu_done) {
+			sprintf(buf, "%s,A%d %d %d,G%d %d %d", buf, ax, ay, az, gx, gy, gz);
+			imu_done = 0;
+		}
+
+		// Send data
+		sprintf(buf, "%s\n", buf);
+		print_serial(buf);
+//		printf(buf);
 	}
 	return 0;
 }

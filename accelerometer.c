@@ -124,7 +124,7 @@ void accelerometer_handler(void) {
 }
 
 
-void TIMER2_IRQHandler(void) {
+void TIMER29_IRQHandler(void) {
 	// Sampling timer handler: signals main to start a new x, y, z read
 	if (LPC_TIM2 -> IR & 1) {
 		LPC_TIM2 -> IR = 1; // Reset IR flag
